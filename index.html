@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تدريب المحادثة</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f6feb">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Speaking practice app for English conversations. Pick a unit, then tap the screen to reveal each line of a two-person dialogue, hear it read aloud, repeat it, or play it slowly to practise intonation. Looks like a chat app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a66;--a:#dbe8ff;--ab:#2f5fb3;--h:#ffe9bf;--hb:#b07a10;--ac:#1f6feb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#232321;--tx:#f0efe9;--mut:#a3a29c;--a:#22365c;--ab:#8fb4f5;--h:#4a3a14;--hb:#f0c260;--ac:#5b9bff}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+#home{padding:20px;max-width:640px;margin:auto}
+h1{font-size:24px;margin:8px 0}
+p.s{color:var(--mut);margin:0 0 16px}
+.u{display:block;width:100%;text-align:start;background:var(--card);color:var(--tx);border:1px solid #8884;border-radius:14px;padding:14px 16px;margin-bottom:10px;font:inherit;cursor:pointer}
+.u b{display:block;font-size:13px;color:var(--ac)}
+.u span{font-size:17px;direction:ltr;display:block;text-align:left}
+#chat{display:none;height:100%;flex-direction:column;max-width:640px;margin:auto}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px}
+header button{background:none;border:0;color:var(--ac);font:inherit;cursor:pointer;font-size:16px}
+header h2{margin:0;font-size:16px;direction:ltr}
+#feed{flex:1;overflow-y:auto;padding:8px 14px 20px;direction:ltr;cursor:pointer}
+.names{display:flex;gap:10px;margin-bottom:16px}.names label{flex:1;font-size:13px;color:var(--mut)}.names input{display:block;width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid #8885;background:var(--card);color:var(--tx);font:inherit;font-size:16px;direction:ltr}
+.hint{text-align:center;color:var(--mut);margin-top:30vh;direction:rtl}
+.m{max-width:85%;margin:10px 0;padding:10px 14px;border-radius:16px;border:2px solid transparent}
+.m.A{background:var(--a);margin-right:auto;border-bottom-left-radius:4px}
+.m.H{background:var(--h);margin-left:auto;border-bottom-right-radius:4px}
+.m.on{border-color:var(--ac)}
+.m small{display:block;font-weight:700;font-size:12px;margin-bottom:2px}
+.A small{color:var(--ab)}.H small{color:var(--hb)}
+.t{font-size:20px;line-height:1.4}
+.hide .t{filter:blur(7px)}
+.m div.b{margin-top:6px;display:flex;gap:8px}
+.m button{border:0;background:#0002;color:var(--tx);border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:10px 12px 14px;background:var(--card);border-top:1px solid #8883}
+footer button,footer select{background:var(--bg);color:var(--tx);border:1px solid #8885;border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;cursor:pointer}
+.end{text-align:center;color:var(--mut);margin:20px;direction:rtl}
+</style>
+</head>
+<body>
+<div id="home"><h1>تدريب المحادثة 🎙️</h1><p class="s">اكتب الأسماء ثم اختر الموضوع وابدأ</p><div class="names"><label>المتحدث الأول<input id="n1" maxlength="20" autocomplete="off"></label><label>المتحدث الثاني<input id="n2" maxlength="20" autocomplete="off"></label></div><div id="list"></div></div>
+<div id="chat">
+<header><button id="back">→ رجوع</button><h2 id="ttl"></h2></header>
+<div id="feed"></div>
+<footer>
+<button id="rep">🔁 تكرار</button>
+<button id="slow">🐢 بطيء</button>
+<select id="spd"><option value="1">سرعة عادية</option><option value="0.8" selected>0.8×</option><option value="0.6">0.6×</option></select>
+<button id="hid">🙈 إخفاء النص</button>
+<button id="rst">↺ من الأول</button>
+</footer>
+</div>
+<script>
+var raw=[
+["Unit 1","Introducing Myself",`Ahmed: Hello. My name is Ahmed. What is your name?
+Haider: I am Haider. Nice to meet you.
+Ahmed: Nice to meet you too. Where are you from?
+Haider: I am from Basrah. I study English.
+Ahmed: Do you enjoy it?
+Haider: Yes. I like learning new words.`],
+["Unit 2","A conversation at a student club",`Haider: Hello, Ahmed. What do you do?
+Ahmed: I study English.
+Haider: Where do you study?
+Ahmed: At the University of Basrah.
+Haider: Do you have classes in the morning?
+Ahmed: No, I don't. I have classes in the evening.
+Haider: Are you free on Friday afternoon?
+Ahmed: Could you repeat that, please?
+Haider: Can you come on Friday afternoon?
+Ahmed: Yes. I'm free after three.
+Haider: Good. See you on Friday.
+Ahmed: Thank you. See you then.`],
+["Unit 3","A conversation after class",`Haider: What do you enjoy doing after class?
+Ahmed: I like walking because it helps me relax.
+Haider: Where do you usually walk?
+Ahmed: Near my home. Sometimes I walk on the Corniche.
+Haider: Who do you go with?
+Ahmed: My brother. What about you?
+Haider: I enjoy listening to music.
+Ahmed: What kind of music do you like?
+Haider: Quiet music. I listen at home after class.
+Ahmed: That sounds nice.`],
+["Unit 4","At a student workshop",`Haider: What do you need for the workshop?
+Ahmed: Something for cutting paper. I can't remember the word.
+Haider: Do you mean scissors?
+Ahmed: Yes, exactly. Thank you.
+Haider: Anything else?
+Ahmed: A small metal thing for keeping papers together.
+Haider: A paper clip?
+Ahmed: Yes, that's it.
+Haider: I have one in my bag.
+Ahmed: Great. Thanks for your help.`],
+["Unit 4","When the first guess is wrong",`Ahmed: You use it to carry things.
+Haider: Do you mean a bag?
+Ahmed: Not quite. It has wheels. You use it when you travel.
+Haider: A suitcase?
+Ahmed: Yes, that's it.`],
+["Unit 5","A conversation after class",`Haider: What do you study?
+Ahmed: I study English. I am in my second year.
+Haider: Which class do you enjoy?
+Ahmed: Speaking, because we work with partners. What about you?
+Haider: I like reading, but I find listening difficult.
+Ahmed: What do you find difficult about it?
+Haider: I miss some words. I have ten free minutes each evening. What could I do?
+Ahmed: You could listen to a short recording for five minutes.
+Haider: Could you explain that, please?
+Ahmed: Play one short part twice. Then try to say the main idea.
+Haider: So I listen to the same part twice, then say the main idea.
+Ahmed: Yes, that is right.
+Haider: That sounds good. Thanks for your help.`],
+["Unit 6","Two classmates in Basrah",`Haider: Where are you from?
+Ahmed: I'm from Basrah.
+Haider: What is your neighbourhood like?
+Ahmed: It is busy, but I like it. There are small shops near my home.
+Haider: Is the university far from your home?
+Ahmed: No. It takes me about twenty minutes to get there by bus.
+Haider: Is it a good area for students?
+Ahmed: Yes. Transport is easy to find.
+Haider: Is there anything you would change?
+Ahmed: The street can be noisy. I would like a quieter place to study.
+Haider: When can you study quietly?
+Ahmed: Early in the morning. It is quieter then.`]
+];
+var U=raw.map(function(r){return{u:r[0],n:r[1],l:r[2].split("\n").map(function(s){var i=s.indexOf(": ");return{w:s.slice(0,i),t:s.slice(i+2)}})}});
+var N1="Ahmed",N2="Haider";
+try{N1=localStorage.getItem("n1")||N1;N2=localStorage.getItem("n2")||N2}catch(e){}
+function nm(w){return w==="Ahmed"?N1:N2}
+function tr(t){return t.replace(/\b(Ahmed|Haider)\b/g,function(m){return m==="Ahmed"?N1:N2})}
+var $=function(i){return document.getElementById(i)};
+var cur=null,k=0,last=-1,voices=[];
+function loadV(){try{voices=speechSynthesis.getVoices().filter(function(v){return /^en/i.test(v.lang)})}catch(e){}}
+loadV();try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
+function pick(w){
+  if(!voices.length)return null;
+  var male=voices.filter(function(v){return /male|david|daniel|alex|james|google uk english male/i.test(v.name)&&!/female/i.test(v.name)});
+  var fem=voices.filter(function(v){return /female|samantha|zira|susan|google us english|karen|serena/i.test(v.name)});
+  var p=w==="Ahmed"?(male[0]||voices[0]):(fem[0]||voices[voices.length>1?1:0]);
+  return p;
+}
+function say(i,slow){
+  if(!cur||i<0)return;last=i;
+  var L=cur.l[i];
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(tr(L.t));
+    u.lang="en-US";var v=pick(L.w);if(v){u.voice=v;u.lang=v.lang}
+    u.rate=slow?0.5:parseFloat($("spd").value);
+    u.pitch=L.w==="Ahmed"?0.85:1.15;
+    document.querySelectorAll(".m").forEach(function(e){e.classList.toggle("on",+e.dataset.i===i)});
+    u.onend=function(){document.querySelectorAll(".m.on").forEach(function(e){e.classList.remove("on")})};
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function draw(){
+  var f=$("feed");f.innerHTML="";
+  if(k===0){f.innerHTML='<div class="hint">اضغط على الشاشة لبدء المحادثة 👆</div>';return}
+  for(var i=0;i<k;i++){
+    var L=cur.l[i],d=document.createElement("div");
+    d.className="m "+(L.w==="Ahmed"?"A":"H");d.dataset.i=i;
+    d.innerHTML='<small></small><div class="t"></div><div class="b"><button data-a="n">🔊</button><button data-a="s">🐢</button></div>';
+    d.querySelector(".t").textContent=tr(L.t);d.querySelector("small").textContent=nm(L.w);f.appendChild(d);
+  }
+  if(k>=cur.l.length){var e=document.createElement("div");e.className="end";e.textContent="انتهت المحادثة ✅ — اضغط ↺ للإعادة";f.appendChild(e)}
+  f.scrollTop=f.scrollHeight;
+}
+function next(){
+  if(!cur||k>=cur.l.length)return;
+  k++;draw();say(k-1,false);
+}
+function open(n){cur=U[n];k=0;last=-1;$("home").style.display="none";$("chat").style.display="flex";$("ttl").textContent=cur.u+" · "+cur.n;draw()}
+var list=$("list");
+U.forEach(function(x,n){var b=document.createElement("button");b.className="u";b.innerHTML="<b>"+x.u+"</b><span></span>";b.querySelector("span").textContent=x.n;b.onclick=function(){open(n)};list.appendChild(b)});
+$("feed").addEventListener("click",function(e){
+  var b=e.target.closest("button");
+  if(b){var i=+b.closest(".m").dataset.i;say(i,b.dataset.a==="s");return}
+  next();
+});
+["n1","n2"].forEach(function(id){var e=$(id);e.value=id==="n1"?N1:N2;e.oninput=function(){var v=e.value.trim()||(id==="n1"?"Ahmed":"Haider");if(id==="n1")N1=v;else N2=v;try{localStorage.setItem(id,v)}catch(x){}if(cur)draw()}});
+$("rep").onclick=function(){say(last,false)};
+$("slow").onclick=function(){say(last,true)};
+$("rst").onclick=function(){try{speechSynthesis.cancel()}catch(e){}k=0;last=-1;draw()};
+$("hid").onclick=function(){var f=$("feed");f.classList.toggle("hide");this.textContent=f.classList.contains("hide")?"👁️ إظهار النص":"🙈 إخفاء النص"};
+$("back").onclick=function(){try{speechSynthesis.cancel()}catch(e){}$("chat").style.display="none";$("home").style.display="block"};
+if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
